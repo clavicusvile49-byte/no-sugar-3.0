@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Чистый день</title>
+  <meta name="theme-color" content="#0E1114" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #090B0E;
+      color: #F7F9FB;
+      color-scheme: dark;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes backdropFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.6); opacity: 0.55; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px) scale(0.94); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    @keyframes odoIn {
+      from { opacity: 0; transform: translateY(70%); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-view { animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-sheet { animation: sheetUp 0.34s cubic-bezier(0.34, 1.25, 0.64, 1) both; }
+    .anim-backdrop { animation: backdropFade 0.22s ease-out both; }
+    .anim-pulse { animation: pulseRing 0.55s ease-out both; }
+    .anim-toast { animation: toastIn 0.28s cubic-bezier(0.34, 1.35, 0.64, 1) both; }
+    .anim-odo { animation: odoIn 0.32s cubic-bezier(0.34, 1.35, 0.64, 1) both; }
+    .spring-pill { transition: transform 0.36s cubic-bezier(0.34, 1.35, 0.64, 1); }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-view, .anim-sheet, .anim-backdrop, .anim-pulse, .anim-toast, .anim-odo {
+        animation: none !important;
+      }
+      .spring-pill { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+    // 1. Встроенные SVG-иконки
+    const IconBase = ({ size = 20, strokeWidth = 2, className = '', style, children }) => (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        style={style}
+        aria-hidden="true"
+      >
+        {children}
+      </svg>
+    );
+
+    const Icons = {
+      CheckCircle2: (p) => <IconBase {...p}><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></IconBase>,
+      AlertCircle: (p) => <IconBase {...p}><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></IconBase>,
+      RotateCcw: (p) => <IconBase {...p}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></IconBase>,
+      Calendar: (p) => <IconBase {...p}><rect width="18" height="18" x="3" y="4" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></IconBase>,
+      Home: (p) => <IconBase {...p}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></IconBase>,
+      Route: (p) => <IconBase {...p}><circle cx="6" cy="19" r="3" /><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" /><circle cx="18" cy="5" r="3" /></IconBase>,
+      Settings: (p) => <IconBase {...p}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></IconBase>,
+      ChevronLeft: (p) => <IconBase {...p}><path d="m15 18-6-6 6-6" /></IconBase>,
+      ChevronRight: (p) => <IconBase {...p}><path d="m9 18 6-6-6-6" /></IconBase>,
+      Trophy: (p) => <IconBase {...p}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></IconBase>,
+      Flame: (p) => <IconBase {...p}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" /></IconBase>,
+      Sparkles: (p) => <IconBase {...p}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" /></IconBase>,
+      Cloud: (p) => <IconBase {...p}><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /></IconBase>,
+      CloudOff: (p) => <IconBase {...p}><path d="m2 2 20 20" /><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193" /><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07" /></IconBase>,
+      Download: (p) => <IconBase {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></IconBase>,
+      Upload: (p) => <IconBase {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></IconBase>,
+      Trash2: (p) => <IconBase {...p}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></IconBase>,
+      Plus: (p) => <IconBase {...p}><path d="M5 12h14" /><path d="M12 5v14" /></IconBase>,
+      X: (p) => <IconBase {...p}><path d="M18 6 6 18" /><path d="m6 6 12 12" /></IconBase>,
+      Check: (p) => <IconBase {...p}><path d="M20 6 9 17l-5-5" /></IconBase>,
+      Vibrate: (p) => <IconBase {...p}><path d="m2 8 2 2-2 2 2 2-2 2" /><path d="m22 8-2 2 2 2-2 2 2 2" /><rect width="8" height="14" x="8" y="5" rx="1" /></IconBase>,
+      Copy: (p) => <IconBase {...p}><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></IconBase>,
+      FileJson: (p) => <IconBase {...p}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /></IconBase>,
+      BookOpen: (p) => <IconBase {...p}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></IconBase>,
+      ArrowRight: (p) => <IconBase {...p}><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></IconBase>,
+      Lock: (p) => <IconBase {...p}><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></IconBase>,
+      Undo2: (p) => <IconBase {...p}><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" /></IconBase>,
+    };
+
+    // 2. Утилиты локального времени
+    function getLocalDateKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0, 0);
+    }
+
+    function addDaysToKey(key, delta) {
+      const dt = parseLocalDateKey(key);
+      dt.setDate(dt.getDate() + delta);
+      return getLocalDateKey(dt);
+    }
+
+    function pluralRu(n, forms) {
+      const abs = Math.abs(n) % 100;
+      const n1 = abs % 10;
+      if (abs > 10 && abs < 20) return forms[2];
+      if (n1 > 1 && n1 < 5) return forms[1];
+      if (n1 === 1) return forms[0];
+      return forms[2];
+    }
+
+    const MONTHS_RU_NOM = [
+      'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+      'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+    ];
+    const MONTHS_RU_GEN = [
+      'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+    ];
+    const WEEKDAYS_RU_LONG = [
+      'Воскресенье', 'Понедельник', 'Вторник', 'Среда',
+      'Четверг', 'Пятница', 'Суббота',
+    ];
+    const WEEKDAYS_RU_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+    function formatHeaderDate(key) {
+      const d = parseLocalDateKey(key);
+      return `${WEEKDAYS_RU_LONG[d.getDay()]}, ${d.getDate()} ${MONTHS_RU_GEN[d.getMonth()]}`;
+    }
+
+    function formatShortDate(key) {
+      const d = parseLocalDateKey(key);
+      return `${d.getDate()} ${MONTHS_RU_GEN[d.getMonth()]}`;
+    }
+
+    // 3. Константы и данные
+    const STORAGE_KEY = 'chistiy_den_state_v1';
+    const SCHEMA_VERSION = 1;
+    const VALID_STATUSES = new Set(['clean', 'slip', 'relapse']);
+    const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+    const QUICK_TRIGGERS = ['Стресс', 'Усталость', 'К чаю/кофе', 'Компания', 'В дороге', 'Скука'];
+
+    const MILESTONES = [
+      { day: 1, title: 'Решение и пауза', desc: 'Разрыв привычки «к чаю».' },
+      { day: 3, title: 'Пик тяги', desc: 'Самый острый момент перестройки.' },
+      { day: 7, title: 'Ровная энергия', desc: 'Меньше провалов сил днём.' },
+      { day: 14, title: 'Вкус', desc: 'Фрукты и ягоды ощущаются ярче.' },
+      { day: 21, title: 'Тише триггеры', desc: 'Меньше импульсивной тяги.' },
+      { day: 30, title: 'Новая норма', desc: 'Сдоба перестаёт быть наградой.' },
+      { day: 60, title: 'Устойчивость', desc: 'Спокойнее реакция на стресс.' },
+      { day: 90, title: 'Фоновая привычка', desc: 'Выбор даётся без усилий.' },
+      { day: 180, title: 'Полгода', desc: 'Стабильный тонус.' },
+      { day: 365, title: 'Год', desc: 'Закреплённый режим.' },
+    ];
+
+    const DEFAULT_FOOD_MEMO = {
+      allowed: [
+        'Свежие и замороженные ягоды',
+        'Сезонные фрукты (яблоки, груши, цитрусы)',
+        'Мёд (в умеренном количестве)',
+        'Сырые или сушёные орехи и семечки',
+        'Натуральный йогурт без сахара',
+        'Тёмный шоколад 80%+ (пара долек)',
+        'Цельные крупы и бобовые',
+        'Овощи, зелень, яйца, рыба, птица',
+      ],
+      forbidden: [
+        'Круассаны, слойки, булки, сдоба',
+        'Печенье, вафли, пряники, кексы, крекеры',
+        'Торты, пирожные, глазированные сырки',
+        'Слоёное и замороженное промышленное тесто',
+        'Маргарин и кулинарный жир (спреды)',
+        'Продукты с «частично гидрогенизированными маслами»',
+        'Чипсы, сухарики и фастфуд во фритюре',
+        'Магазинные соусы и майонез с трансжирами',
+      ],
+    };
+
+    const DEFAULT_SETTINGS = { hapticsEnabled: true };
+
+    const firebaseConfig = {
+      apiKey: 'YOUR_FIREBASE_API_KEY',
+      authDomain: 'your-project.firebaseapp.com',
+      projectId: 'your-project-id',
+      storageBucket: 'your-project.appspot.com',
+      messagingSenderId: '000000000000',
+      appId: '1:000000000000:web:0000000000000000',
+    };
+
+    const isFirebaseConfigured = () =>
+      firebaseConfig.apiKey &&
+      !firebaseConfig.apiKey.startsWith('YOUR_') &&
+      firebaseConfig.projectId !== 'your-project-id';
+
+    const FIREBASE_RULES_SNIPPET = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/chistiyDen/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}`;
+
+    const SW_SNIPPET = `const CACHE = 'chistiy-den-v1';
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])));
+});
+self.addEventListener('fetch', (e) => {
+  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
+});`;
+
+    // 4. Вибрация
+    let globalHapticsEnabled = true;
+    const haptics = {
+      _vibrate(pattern) {
+        if (!globalHapticsEnabled) return;
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern);
+          }
+        } catch {}
+      },
+      tap() { this._vibrate([10]); },
+      success() { this._vibrate([15, 40, 20]); },
+      warning() { this._vibrate([30]); },
+      heavy() { this._vibrate([25, 30, 45]); },
+    };
+
+    // 5. Хранилище Local-First
+    function sanitizeEntries(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const cleaned = {};
+      for (const [k, v] of Object.entries(raw)) {
+        if (!DATE_KEY_RE.test(k)) continue;
+        if (!v || typeof v !== 'object' || !VALID_STATUSES.has(v.status)) continue;
+        cleaned[k] = {
+          date: k,
+          status: v.status,
+          note: typeof v.note === 'string' ? v.note : '',
+          updatedAt: typeof v.updatedAt === 'number' ? v.updatedAt : Date.now(),
+        };
+      }
+      return cleaned;
+    }
+
+    const storageAdapter = {
+      load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { version: SCHEMA_VERSION, entries: {}, foodMemo: DEFAULT_FOOD_MEMO, settings: DEFAULT_SETTINGS };
+          const parsed = JSON.parse(raw);
+          return {
+            version: SCHEMA_VERSION,
+            entries: sanitizeEntries(parsed.entries) || {},
+            foodMemo:
+              parsed.foodMemo && Array.isArray(parsed.foodMemo.allowed) && Array.isArray(parsed.foodMemo.forbidden)
+                ? parsed.foodMemo
+                : DEFAULT_FOOD_MEMO,
+            settings: { hapticsEnabled: parsed.settings?.hapticsEnabled ?? DEFAULT_SETTINGS.hapticsEnabled },
+          };
+        } catch {
+          return { version: SCHEMA_VERSION, entries: {}, foodMemo: DEFAULT_FOOD_MEMO, settings: DEFAULT_SETTINGS };
+        }
+      },
+      save(state) {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              version: SCHEMA_VERSION,
+              entries: state.entries,
+              foodMemo: state.foodMemo,
+              settings: state.settings,
+              updatedAt: Date.now(),
+            })
+          );
+        } catch {}
+      },
+      clear() {
+        try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      },
+    };
+
+    // 6. Статистика и достижения
+    function computeStats(entries, todayKey = getLocalDateKey()) {
+      const keys = Object.keys(entries)
+        .filter((k) => DATE_KEY_RE.test(k) && VALID_STATUSES.has(entries[k]?.status))
+        .sort();
+      let totalCleanDays = 0;
+      let totalSlips = 0;
+      let totalRelapses = 0;
+      let notesCount = 0;
+
+      for (const k of keys) {
+        const e = entries[k];
+        if (!e) continue;
+        if (e.status === 'clean') totalCleanDays += 1;
+        else if (e.status === 'slip') totalSlips += 1;
+        else if (e.status === 'relapse') totalRelapses += 1;
+        if ((e.status === 'slip' || e.status === 'relapse') && (e.note || '').trim().length > 0) notesCount += 1;
+      }
+
+      const totalLogged = totalCleanDays + totalSlips + totalRelapses;
+      const cleanPercentAllTime = totalLogged === 0 ? 0 : Math.round((totalCleanDays / totalLogged) * 100);
+
+      let currentStreak = 0;
+      let cursor = entries[todayKey] ? todayKey : addDaysToKey(todayKey, -1);
+      for (let i = 0; i < 3650; i++) {
+        const rec = entries[cursor];
+        if (!rec) break;
+        if (rec.status === 'clean') currentStreak += 1;
+        else if (rec.status === 'slip') {}
+        else break;
+        cursor = addDaysToKey(cursor, -1);
+      }
+
+      let bestStreak = 0;
+      let run = 0;
+      let sawRelapse = false;
+      let runAfterRelapse = 0;
+      let comebackAchieved = false;
+      let cleanWeekendAchieved = false;
+      let loggedConsecutive = 0;
+      let maxLoggedConsecutive = 0;
+
+      if (keys.length > 0) {
+        let iterKey = keys[0];
+        const endKey = todayKey >= keys[keys.length - 1] ? todayKey : keys[keys.length - 1];
+        let safety = 0;
+        while (iterKey <= endKey && safety < 5000) {
+          const rec = entries[iterKey];
+          const dt = parseLocalDateKey(iterKey);
+          if (rec) {
+            loggedConsecutive += 1;
+            if (loggedConsecutive > maxLoggedConsecutive) maxLoggedConsecutive = loggedConsecutive;
+            if (rec.status === 'clean') {
+              run += 1;
+              if (run > bestStreak) bestStreak = run;
+              if (sawRelapse) {
+                runAfterRelapse += 1;
+                if (runAfterRelapse >= 7) comebackAchieved = true;
+              }
+              if (dt.getDay() === 6 && entries[addDaysToKey(iterKey, 1)]?.status === 'clean') {
+                cleanWeekendAchieved = true;
+              }
+            } else if (rec.status === 'relapse') {
+              run = 0;
+              sawRelapse = true;
+              runAfterRelapse = 0;
+            }
+          } else {
+            run = 0;
+            if (sawRelapse) runAfterRelapse = 0;
+            loggedConsecutive = 0;
+          }
+          iterKey = addDaysToKey(iterKey, 1);
+          safety += 1;
+        }
+      }
+
+      let cleanIn30 = 0;
+      let loggedIn30 = 0;
+      for (let i = 0; i < 30; i++) {
+        const rec = entries[addDaysToKey(todayKey, -i)];
+        if (rec) {
+          loggedIn30 += 1;
+          if (rec.status === 'clean') cleanIn30 += 1;
+        }
+      }
+      const cleanPercent30Days = loggedIn30 === 0 ? 0 : Math.round((cleanIn30 / loggedIn30) * 100);
+
+      return {
+        currentStreak,
+        bestStreak,
+        totalCleanDays,
+        totalSlips,
+        totalRelapses,
+        totalLogged,
+        cleanPercentAllTime,
+        cleanPercent30Days,
+        cleanIn30,
+        loggedIn30,
+        notesCount,
+        comebackAchieved,
+        cleanWeekendAchieved,
+        honestyAchieved: totalSlips > 0 || totalRelapses > 0,
+        checkinDiscipline14: maxLoggedConsecutive >= 14,
+        solidMonth: loggedIn30 >= 20 && cleanPercent30Days >= 90,
+        maxLoggedConsecutive,
+      };
+    }
+
+    function computeAchievements(stats) {
+      return [
+        { id: 'first_step', title: 'Первый шаг', desc: '1 чистый день', unlocked: stats.totalCleanDays >= 1, progress: `${Math.min(stats.totalCleanDays, 1)} / 1` },
+        { id: 'three_days', title: 'Три дня', desc: 'Серия 3 дня', unlocked: stats.bestStreak >= 3, progress: `${Math.min(stats.bestStreak, 3)} / 3` },
+        { id: 'first_week', title: 'Неделя', desc: 'Серия 7 дней', unlocked: stats.bestStreak >= 7, progress: `${Math.min(stats.bestStreak, 7)} / 7` },
+        { id: 'clean_weekend', title: 'Чистые выходные', desc: 'Сб + Вс чисто', unlocked: stats.cleanWeekendAchieved, progress: stats.cleanWeekendAchieved ? 'Готово' : 'Сб + Вс' },
+        { id: 'honesty', title: 'Честность', desc: 'Отмечен срыв', unlocked: stats.honestyAchieved, progress: stats.honestyAchieved ? 'Готово' : '0' },
+        { id: 'awareness', title: 'Осознанность', desc: '3 заметки', unlocked: stats.notesCount >= 3, progress: `${Math.min(stats.notesCount, 3)} / 3` },
+        { id: 'comeback', title: 'Возвращение', desc: '7 дней после срыва', unlocked: stats.comebackAchieved, progress: stats.comebackAchieved ? 'Готово' : 'После срыва' },
+        { id: 'two_weeks', title: 'Две недели', desc: 'Серия 14 дней', unlocked: stats.bestStreak >= 14, progress: `${Math.min(stats.bestStreak, 14)} / 14` },
+        { id: 'thirty_days', title: '30 дней', desc: 'Серия 30 дней', unlocked: stats.bestStreak >= 30, progress: `${Math.min(stats.bestStreak, 30)} / 30` },
+        { id: 'solid_month', title: 'Железный месяц', desc: '≥90% за 30 дн.', unlocked: stats.solidMonth, progress: `${stats.cleanPercent30Days}% (${stats.loggedIn30}/20)` },
+        { id: 'discipline_14', title: 'Ритм', desc: '14 отметок подряд', unlocked: stats.checkinDiscipline14, progress: `${Math.min(stats.maxLoggedConsecutive, 14)} / 14` },
+        { id: 'half_way', title: '90 дней', desc: 'Серия 90 дней', unlocked: stats.bestStreak >= 90, progress: `${Math.min(stats.bestStreak, 90)} / 90` },
+        { id: 'stoic', title: 'Стоик', desc: '100 чистых дней', unlocked: stats.totalCleanDays >= 100, progress: `${Math.min(stats.totalCleanDays, 100)} / 100` },
+        { id: 'year_clean', title: 'Год', desc: 'Серия 365 дней', unlocked: stats.bestStreak >= 365, progress: `${Math.min(stats.bestStreak, 365)} / 365` },
+      ];
+    }
+
+    function generateDemoEntries(todayKey = getLocalDateKey()) {
+      const entries = {};
+      const now = Date.now();
+      for (let i = 38; i >= 1; i--) {
+        const key = addDaysToKey(todayKey, -i);
+        let status = 'clean';
+        let note = '';
+        if (i === 15) { status = 'relapse'; note = 'Усталость — съел сдобную булку.'; }
+        else if (i === 22) { status = 'slip'; note = 'К чаю/кофе — пара кусочков печенья.'; }
+        else if (i === 8) { status = 'slip'; note = 'В дороге — крекер на заправке.'; }
+        else if (i === 30) { status = 'slip'; note = 'Компания — попробовал кусочек пирога.'; }
+        entries[key] = { date: key, status, note, updatedAt: now - i * 86400000 };
+      }
+      return entries;
+    }
+
+    // 7. Динамический PWA Manifest
+    function setupDynamicPwaManifest() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="48" fill="#1A1E24"/><circle cx="96" cy="96" r="52" fill="#62C99A" fill-opacity="0.22"/><path d="M68 98l19 19 37-40" stroke="#62C99A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+        const iconUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg)}`;
+        const manifest = {
+          name: 'Чистый день',
+          short_name: 'Чистый день',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0E1114',
+          theme_color: '#0E1114',
+          icons: [
+            { src: iconUri, sizes: '192x192', type: 'image/svg+xml' },
+            { src: iconUri, sizes: '512x512', type: 'image/svg+xml' },
+          ],
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestUrl = URL.createObjectURL(blob);
+        let link = document.querySelector('link[rel="manifest"]');
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'manifest';
+          document.head.appendChild(link);
+        }
+        if (link.dataset.blobUrl) URL.revokeObjectURL(link.dataset.blobUrl);
+        link.href = manifestUrl;
+        link.dataset.blobUrl = manifestUrl;
+        return () => {
+          if (link && link.dataset.blobUrl === manifestUrl) {
+            URL.revokeObjectURL(manifestUrl);
+            delete link.dataset.blobUrl;
+          }
+        };
+      } catch {
+        return undefined;
+      }
+    }
+
+    // 8. Частицы-поздравление
+    function CelebrationBurst({ triggerKey }) {
+      const canvasRef = useRef(null);
+      useEffect(() => {
+        if (!triggerKey) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.scale(dpr, dpr);
+
+        const colors = ['#62C99A', '#2D7A59', '#F0B454', '#EDE7D9', '#8AC7AB'];
+        const cx = width / 2;
+        const cy = Math.min(height * 0.34, 280);
+        const particles = Array.from({ length: 42 }).map(() => {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.5 + Math.random() * 6.5;
+          return {
+            x: cx, y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.2,
+            size: 3 + Math.random() * 5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.2,
+            isPetal: Math.random() > 0.45,
+          };
+        });
+
+        let start = null;
+        let rafId = null;
+        const duration = 1750;
+        const frame = (ts) => {
+          if (!start) start = ts;
+          const elapsed = ts - start;
+          ctx.clearRect(0, 0, width, height);
+          const progress = elapsed / duration;
+          particles.forEach((p) => {
+            p.vy += 0.14; p.vx *= 0.98; p.x += p.vx; p.y += p.vy; p.rotation += p.vRot;
+            p.alpha = Math.max(0, 1 - Math.pow(progress, 1.5));
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation);
+            ctx.fillStyle = p.color;
+            if (p.isPetal) {
+              ctx.beginPath();
+              ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.7, 0, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size * 0.7, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          });
+          if (elapsed < duration) rafId = requestAnimationFrame(frame);
+          else ctx.clearRect(0, 0, width, height);
+        };
+        rafId = requestAnimationFrame(frame);
+        return () => { if (rafId) cancelAnimationFrame(rafId); };
+      }, [triggerKey]);
+
+      return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-50" aria-hidden="true" />;
+    }
+
+    // 9. Одометр чисел
+    function OdometerNumber({ value, className = '' }) {
+      const digits = String(value).split('');
+      return (
+        <div className={`inline-flex items-baseline overflow-hidden tabular-nums ${className}`}>
+          {digits.map((d, idx) => (
+            <span
+              key={`pos-${digits.length - idx}`}
+              className="relative inline-flex justify-center overflow-hidden h-[1.08em] leading-[1.08em]"
+            >
+              <span className="invisible select-none">{d}</span>
+              <span key={d} className="absolute inset-0 flex items-center justify-center anim-odo">
+                {d}
+              </span>
+            </span>
+          ))}
+        </div>
+      );
+    }
+
+    // 10. Bottom Sheet
+    function BottomSheet({ open, onClose, title, children, palette }) {
+      const [dragY, setDragY] = useState(0);
+      const startYRef = useRef(null);
+
+      useEffect(() => {
+        if (!open) return;
+        setDragY(0);
+        const onKeyDown = (e) => { if (e.key === 'Escape') { haptics.tap(); onClose(); } };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [open, onClose]);
+
+      if (!open) return null;
+
+      const onTouchStart = (e) => { startYRef.current = e.touches[0].clientY; };
+      const onTouchMove = (e) => {
+        if (startYRef.current === null) return;
+        const delta = e.touches[0].clientY - startYRef.current;
+        if (delta > 0) setDragY(delta);
+      };
+      const onTouchEnd = () => {
+        if (dragY > 85) { haptics.tap(); onClose(); }
+        setDragY(0);
+        startYRef.current = null;
+      };
+
+      return (
+        <div className="fixed inset-0 z-40 flex items-end justify-center">
+          <div
+            onClick={() => { haptics.tap(); onClose(); }}
+            className="absolute inset-0 bg-black/60 backdrop-blur-[3px] anim-backdrop"
+          />
+          <div
+            style={{
+              backgroundColor: 'rgba(23, 27, 33, 0.72)',
+              color: palette.text,
+              boxShadow: '0 -12px 40px rgba(0,0,0,0.45)',
+              transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
+              transition: dragY === 0 ? 'transform 0.2s cubic-bezier(0.22,1,0.36,1)' : 'none',
+            }}
+            className="relative w-full max-w-[460px] max-h-[88vh] flex flex-col rounded-t-[32px] overflow-hidden anim-sheet backdrop-blur-2xl backdrop-saturate-150"
+          >
+            <div onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} className="shrink-0 touch-none">
+              <div className="flex flex-col items-center pt-3 pb-2">
+                <div className="w-10 h-1.5 rounded-full opacity-30" style={{ backgroundColor: palette.muted }} />
+              </div>
+              {title && (
+                <div className="px-5 pb-3 flex items-start justify-between gap-3">
+                  <h3 className="text-[19px] font-bold tracking-tight leading-snug">{title}</h3>
+                  <button
+                    type="button"
+                    onClick={() => { haptics.tap(); onClose(); }}
+                    style={{ backgroundColor: palette.elevated, color: palette.muted }}
+                    className="p-2 rounded-full transition active:scale-95"
+                    aria-label="Закрыть"
+                  >
+                    <Icons.X size={16} />
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="px-5 pb-8 overflow-y-auto flex-1">{children}</div>
+          </div>
+        </div>
+      );
+    }
+
+    // 11. Главное приложение
+    function App() {
+      const initialState = useMemo(() => storageAdapter.load(), []);
+      const [entries, setEntries] = useState(initialState.entries);
+      const [foodMemo, setFoodMemo] = useState(initialState.foodMemo);
+      const [settings, setSettings] = useState(initialState.settings);
+
+      const [activeTab, setActiveTab] = useState('today');
+      const [pathSegment, setPathSegment] = useState('timeline');
+      const [todayKey, setTodayKey] = useState(() => getLocalDateKey());
+
+      const now = parseLocalDateKey(todayKey);
+      const [calYear, setCalYear] = useState(now.getFullYear());
+      const [calMonth, setCalMonth] = useState(now.getMonth());
+      const [editingDateKey, setEditingDateKey] = useState(null);
+      const [sheetStatus, setSheetStatus] = useState('clean');
+      const [sheetNote, setSheetNote] = useState('');
+
+      const [showTodayNoteEditor, setShowTodayNoteEditor] = useState(false);
+      const [todayNoteDraft, setTodayNoteDraft] = useState('');
+
+      const [showFoodMemoSheet, setShowFoodMemoSheet] = useState(false);
+      const [memoTab, setMemoTab] = useState('allowed');
+      const [newMemoItem, setNewMemoItem] = useState('');
+      const [showFirebaseSheet, setShowFirebaseSheet] = useState(false);
+      const [showResetSheet, setShowResetSheet] = useState(false);
+      const [pendingImport, setPendingImport] = useState(null);
+      const fileInputRef = useRef(null);
+
+      const [toast, setToast] = useState(null);
+      const toastTimerRef = useRef(null);
+      const pulseTimerRef = useRef(null);
+      const [celebrationKey, setCelebrationKey] = useState(0);
+      const [pulseStatus, setPulseStatus] = useState(null);
+
+      useEffect(() => { globalHapticsEnabled = !!settings.hapticsEnabled; }, [settings.hapticsEnabled]);
+      useEffect(() => () => {
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+      }, []);
+      useEffect(() => { storageAdapter.save({ entries, foodMemo, settings }); }, [entries, foodMemo, settings]);
+      useEffect(() => setupDynamicPwaManifest(), []);
+
+      useEffect(() => {
+        const checkDate = () => {
+          const k = getLocalDateKey();
+          setTodayKey((prev) => (prev !== k ? k : prev));
+        };
+        const interval = setInterval(checkDate, 60000);
+        window.addEventListener('focus', checkDate);
+        return () => { clearInterval(interval); window.removeEventListener('focus', checkDate); };
+      }, []);
+
+      const showToast = useCallback((text) => {
+        setToast({ text, id: Date.now() });
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+      }, []);
+
+      const palette = useMemo(() => ({
+        bg: '#0E1114',
+        outerBg: '#090B0E',
+        surface: '#171B21',
+        surfaceGlass: 'rgba(23, 27, 33, 0.88)',
+        elevated: '#232932',
+        elevatedGlass: 'rgba(35, 41, 50, 0.82)',
+        line: 'rgba(255,255,255,0.12)',
+        text: '#F7F9FB',
+        muted: '#AEB6C2',
+        clean: '#62C99A',
+        cleanSoft: 'rgba(98,201,154,0.19)',
+        slip: '#F0B454',
+        slipSoft: 'rgba(240,180,84,0.19)',
+        relapse: '#EB8877',
+        relapseSoft: 'rgba(235,136,119,0.19)',
+        tabGlass: 'rgba(23, 27, 33, 0.78)',
+        glassShadow: '0 8px 24px rgba(0,0,0,0.28)',
+      }), []);
+
+      const stats = useMemo(() => computeStats(entries, todayKey), [entries, todayKey]);
+      const achievements = useMemo(() => computeAchievements(stats), [stats]);
+
+      const nextMilestoneInfo = useMemo(() => {
+        const next = MILESTONES.find((m) => m.day > stats.currentStreak) || MILESTONES[MILESTONES.length - 1];
+        const prevIdx = MILESTONES.findIndex((m) => m.day === next.day) - 1;
+        const prevDay = prevIdx >= 0 ? MILESTONES[prevIdx].day : 0;
+        const span = Math.max(1, next.day - prevDay);
+        const doneInSpan = Math.min(span, Math.max(0, stats.currentStreak - prevDay));
+        const progressPct = stats.currentStreak >= next.day ? 100 : Math.round((doneInSpan / span) * 100);
+        return { milestone: next, remaining: Math.max(0, next.day - stats.currentStreak), progressPct };
+      }, [stats.currentStreak]);
+
+      const todayEntry = entries[todayKey];
+
+      const handleTodayCheckIn = (status) => {
+        const prevStats = stats;
+        const prevAchievements = achievements.filter((a) => a.unlocked).map((a) => a.id);
+        const existingNote = todayEntry?.note || '';
+
+        const nextEntries = {
+          ...entries,
+          [todayKey]: { date: todayKey, status, note: existingNote, updatedAt: Date.now() },
+        };
+        setEntries(nextEntries);
+        setPulseStatus(status);
+        if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+        pulseTimerRef.current = setTimeout(() => setPulseStatus(null), 650);
+
+        if (status === 'clean') {
+          const nextStats = computeStats(nextEntries, todayKey);
+          const nextUnlocked = computeAchievements(nextStats).filter((a) => a.unlocked);
+          const hitMilestone =
+            MILESTONES.some((m) => m.day === nextStats.currentStreak) &&
+            nextStats.currentStreak > prevStats.currentStreak;
+          const gotNewBadge = nextUnlocked.some((a) => !prevAchievements.includes(a.id));
+
+          haptics.success();
+          if (hitMilestone || gotNewBadge) {
+            setCelebrationKey((k) => k + 1);
+            const mObj = MILESTONES.find((m) => m.day === nextStats.currentStreak);
+            if (hitMilestone && mObj) showToast(`Веха: ${mObj.day} дн.`);
+            else {
+              const newB = nextUnlocked.find((a) => !prevAchievements.includes(a.id));
+              showToast(`Награда: ${newB?.title}`);
+            }
+          } else {
+            showToast('Чисто');
+          }
+          setShowTodayNoteEditor(false);
+        } else if (status === 'slip') {
+          haptics.warning();
+          setTodayNoteDraft(existingNote);
+          setShowTodayNoteEditor(true);
+          showToast('Микро-срыв');
+        } else {
+          haptics.heavy();
+          setTodayNoteDraft(existingNote);
+          setShowTodayNoteEditor(true);
+          showToast('Срыв');
+        }
+      };
+
+      const handleSaveTodayNote = () => {
+        if (!todayEntry) return;
+        haptics.tap();
+        setEntries((prev) => ({
+          ...prev,
+          [todayKey]: { ...prev[todayKey], note: todayNoteDraft.trim(), updatedAt: Date.now() },
+        }));
+        setShowTodayNoteEditor(false);
+        showToast('Сохранено');
+      };
+
+      const openDayEditor = (dateKey) => {
+        haptics.tap();
+        const rec = entries[dateKey];
+        setEditingDateKey(dateKey);
+        setSheetStatus(rec?.status || 'clean');
+        setSheetNote(rec?.note || '');
+      };
+
+      const handleSaveDaySheet = () => {
+        if (!editingDateKey) return;
+        if (sheetStatus === 'clean') haptics.success();
+        else if (sheetStatus === 'slip') haptics.warning();
+        else haptics.heavy();
+        setEntries((prev) => ({
+          ...prev,
+          [editingDateKey]: { date: editingDateKey, status: sheetStatus, note: sheetNote.trim(), updatedAt: Date.now() },
+        }));
+        setEditingDateKey(null);
+        showToast(`Обновлено: ${formatShortDate(editingDateKey)}`);
+      };
+
+      const handleClearDaySheet = () => {
+        if (!editingDateKey) return;
+        haptics.tap();
+        setEntries((prev) => {
+          const copy = { ...prev };
+          delete copy[editingDateKey];
+          return copy;
+        });
+        setEditingDateKey(null);
+        showToast('Удалено');
+      };
+
+      const handleExportJson = () => {
+        haptics.tap();
+        try {
+          const payload = { app: 'Чистый день', version: SCHEMA_VERSION, exportedAt: new Date().toISOString(), entries, foodMemo, settings };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `chistiy-den-backup-${getLocalDateKey()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Экспортировано');
+        } catch {
+          showToast('Ошибка экспорта');
+        }
+      };
+
+      const handleImportFileChange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
+            const validEntries = sanitizeEntries(parsed.entries);
+            if (!validEntries) throw new Error();
+            setPendingImport({
+              entries: validEntries,
+              foodMemo:
+                parsed.foodMemo && Array.isArray(parsed.foodMemo.allowed) && Array.isArray(parsed.foodMemo.forbidden)
+                  ? {
+                      allowed: parsed.foodMemo.allowed.filter((x) => typeof x === 'string' && x.trim()),
+                      forbidden: parsed.foodMemo.forbidden.filter((x) => typeof x === 'string' && x.trim()),
+                    }
+                  : foodMemo,
+              settings:
+                parsed.settings && typeof parsed.settings === 'object'
+                  ? { hapticsEnabled: typeof parsed.settings.hapticsEnabled === 'boolean' ? parsed.settings.hapticsEnabled : settings.hapticsEnabled }
+                  : settings,
+              count: Object.keys(validEntries).length,
+            });
+          } catch {
+            showToast('Ошибка JSON');
+          } finally {
+            if (fileInputRef.current) fileInputRef.current.value = '';
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      const confirmImport = () => {
+        if (!pendingImport) return;
+        haptics.success();
+        setEntries(pendingImport.entries);
+        setFoodMemo(pendingImport.foodMemo);
+        setSettings(pendingImport.settings);
+        setPendingImport(null);
+        showToast(`Импортировано: ${pendingImport.count}`);
+      };
+
+      const handleLoadDemo = () => {
+        haptics.success();
+        setEntries(generateDemoEntries(todayKey));
+        const d = parseLocalDateKey(todayKey);
+        setCalYear(d.getFullYear());
+        setCalMonth(d.getMonth());
+        showToast('Демо загружено');
+        setActiveTab('today');
+      };
+
+      const handleResetAll = () => {
+        haptics.heavy();
+        storageAdapter.clear();
+        setEntries({});
+        setFoodMemo(DEFAULT_FOOD_MEMO);
+        setSettings(DEFAULT_SETTINGS);
+        setShowResetSheet(false);
+        showToast('Данные сброшены');
+      };
+
+      const handleAddMemoItem = () => {
+        const val = newMemoItem.trim();
+        if (!val) return;
+        haptics.tap();
+        setFoodMemo((prev) => ({ ...prev, [memoTab]: [val, ...prev[memoTab]] }));
+        setNewMemoItem('');
+      };
+
+      const handleDeleteMemoItem = (tab, index) => {
+        haptics.tap();
+        setFoodMemo((prev) => ({ ...prev, [tab]: prev[tab].filter((_, i) => i !== index) }));
+      };
+
+      const copyText = (text) => {
+        haptics.tap();
+        try {
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          showToast('Скопировано');
+        } catch {
+          showToast('Не удалось скопировать');
+        }
+      };
+
+      const calendarData = useMemo(() => {
+        const first = new Date(calYear, calMonth, 1, 12, 0, 0);
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const startWeekday = (first.getDay() + 6) % 7;
+        const cells = [];
+        for (let i = 0; i < startWeekday; i++) cells.push(null);
+
+        let mClean = 0; let mSlip = 0; let mRelapse = 0;
+        const notesInMonth = [];
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = getLocalDateKey(new Date(calYear, calMonth, d, 12, 0, 0));
+          const rec = entries[key];
+          const isFuture = key > todayKey;
+          if (rec) {
+            if (rec.status === 'clean') mClean += 1;
+            else if (rec.status === 'slip') mSlip += 1;
+            else if (rec.status === 'relapse') mRelapse += 1;
+            if ((rec.note || '').trim().length > 0) notesInMonth.push(rec);
+          }
+          cells.push({ day: d, key, rec, isFuture, isToday: key === todayKey });
+        }
+
+        let topTrigger = null;
+        if (notesInMonth.length >= 2) {
+          const freq = {};
+          notesInMonth.forEach((n) => {
+            QUICK_TRIGGERS.forEach((tr) => {
+              if ((n.note || '').toLowerCase().includes(tr.toLowerCase())) freq[tr] = (freq[tr] || 0) + 1;
+            });
+          });
+          const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+          if (sorted.length > 0 && sorted[0][1] >= 1) topTrigger = { word: sorted[0][0], count: sorted[0][1] };
+        }
+
+        return {
+          cells, mClean, mSlip, mRelapse,
+          notesInMonth: notesInMonth.sort((a, b) => (a.date < b.date ? 1 : -1)),
+          topTrigger,
+        };
+      }, [calYear, calMonth, entries, todayKey]);
+
+      const statusColor = (st) => {
+        if (st === 'clean') return { fg: palette.clean, bg: palette.cleanSoft, label: 'Чисто' };
+        if (st === 'slip') return { fg: palette.slip, bg: palette.slipSoft, label: 'Микро-срыв' };
+        if (st === 'relapse') return { fg: palette.relapse, bg: palette.relapseSoft, label: 'Срыв' };
+        return { fg: palette.muted, bg: palette.elevated, label: 'Не отмечено' };
+      };
+
+      const heroTint = !todayEntry
+        ? palette.surfaceGlass
+        : todayEntry.status === 'clean'
+        ? 'linear-gradient(155deg, rgba(98,201,154,0.20) 0%, rgba(23,27,33,0.58) 70%)'
+        : todayEntry.status === 'slip'
+        ? 'linear-gradient(155deg, rgba(240,180,84,0.20) 0%, rgba(23,27,33,0.58) 70%)'
+        : 'linear-gradient(155deg, rgba(235,136,119,0.20) 0%, rgba(23,27,33,0.58) 70%)';
+
+      const firebaseReady = isFirebaseConfigured();
+
+      const navItems = [
+        { id: 'today', label: 'Сегодня', icon: Icons.Home },
+        { id: 'calendar', label: 'Календарь', icon: Icons.Calendar },
+        { id: 'path', label: 'Путь', icon: Icons.Route },
+        { id: 'settings', label: 'Настройки', icon: Icons.Settings },
+      ];
+      const activeNavIdx = Math.max(0, navItems.findIndex((item) => item.id === activeTab));
+
+      return (
+        <div style={{ backgroundColor: palette.outerBg, color: palette.text }} className="min-h-screen w-full flex justify-center">
+          <CelebrationBurst triggerKey={celebrationKey} />
+
+          <div style={{ backgroundColor: palette.bg }} className="relative w-full max-w-[460px] min-h-screen flex flex-col overflow-x-hidden">
+            {/* ШАПКА */}
+            <header className="relative z-10 px-5 pt-4 pb-3 flex items-center shrink-0">
+              <p className="text-[14px] font-semibold truncate tracking-[-0.01em]" style={{ color: palette.muted }}>
+                {formatHeaderDate(todayKey)}
+              </p>
+            </header>
+
+            <main className="relative z-10 flex-1 px-4 pb-28 pt-1">
+              {activeTab === 'today' && (
+                <div key="tab-today" className="space-y-3.5 anim-view">
+                  <section
+                    style={{ background: heroTint, boxShadow: palette.glassShadow }}
+                    className="rounded-[28px] p-4 relative overflow-hidden backdrop-blur-2xl backdrop-saturate-150"
+                  >
+                    <div className="flex items-start justify-between gap-3 px-1 pt-1">
+                      <div>
+                        <p className="text-[13px] font-medium" style={{ color: palette.muted }}>Серия</p>
+                        <div className="flex items-baseline gap-2.5 mt-1">
+                          <OdometerNumber
+                            value={stats.currentStreak}
+                            className="text-[54px] font-extrabold tracking-tight leading-none"
+                          />
+                          <span className="text-[20px] font-semibold" style={{ color: palette.muted }}>
+                            {pluralRu(stats.currentStreak, ['день', 'дня', 'дней'])}
+                          </span>
+                        </div>
+                      </div>
+                      {todayEntry && (
+                        <span
+                          style={{
+                            backgroundColor: statusColor(todayEntry.status).bg,
+                            color: statusColor(todayEntry.status).fg,
+                          }}
+                          className="px-3 py-1 rounded-full text-[12px] font-semibold shrink-0"
+                        >
+                          {statusColor(todayEntry.status).label}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 mt-4">
+                      <div style={{ backgroundColor: 'rgba(255,255,255,0.06)' }} className="rounded-[16px] p-3.5 backdrop-blur-sm">
+                        <div className="text-[11.5px]" style={{ color: palette.muted }}>Рекорд</div>
+                        <div className="text-[18px] font-bold tabular-nums mt-0.5">
+                          {stats.bestStreak}{' '}
+                          <span className="text-[12px] font-medium" style={{ color: palette.muted }}>
+                            {pluralRu(stats.bestStreak, ['день', 'дня', 'дней'])}
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ backgroundColor: 'rgba(255,255,255,0.06)' }} className="rounded-[16px] p-3.5 backdrop-blur-sm">
+                        <div className="text-[11.5px]" style={{ color: palette.muted }}>Всего</div>
+                        <div className="text-[18px] font-bold tabular-nums mt-0.5">{stats.totalCleanDays}</div>
+                      </div>
+                      <div style={{ backgroundColor: 'rgba(255,255,255,0.06)' }} className="rounded-[16px] p-3.5 backdrop-blur-sm">
+                        <div className="text-[11.5px]" style={{ color: palette.muted }}>30 дней</div>
+                        <div className="text-[18px] font-bold tabular-nums mt-0.5 flex items-baseline gap-1.5">
+                          {stats.cleanPercent30Days}%
+                          <span className="text-[11px] font-normal" style={{ color: palette.muted }}>
+                            ({stats.cleanIn30}/{stats.loggedIn30})
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ backgroundColor: 'rgba(255,255,255,0.06)' }} className="rounded-[16px] p-3.5 backdrop-blur-sm">
+                        <div className="text-[11.5px]" style={{ color: palette.muted }}>Всё время</div>
+                        <div className="text-[18px] font-bold tabular-nums mt-0.5">{stats.cleanPercentAllTime}%</div>
+                      </div>
+                    </div>
+
+                    {(stats.totalSlips > 0 || stats.totalRelapses > 0) && (
+                      <div className="flex items-center gap-3 mt-3 px-1 text-[12px]" style={{ color: palette.muted }}>
+                        {stats.totalSlips > 0 && (
+                          <span className="tabular-nums">Микро: <strong style={{ color: palette.slip }}>{stats.totalSlips}</strong></span>
+                        )}
+                        {stats.totalRelapses > 0 && (
+                          <span className="tabular-nums">Срывов: <strong style={{ color: palette.relapse }}>{stats.totalRelapses}</strong></span>
+                        )}
+                      </div>
+                    )}
+                  </section>
+
+                  <section
+                    style={{ backgroundColor: palette.surfaceGlass, boxShadow: palette.glassShadow }}
+                    className="rounded-[24px] p-3 space-y-2 backdrop-blur-2xl backdrop-saturate-150"
+                  >
+                    {[
+                      { id: 'clean', title: 'Чисто', sub: '+1 день', icon: Icons.CheckCircle2, fg: palette.clean, bg: palette.cleanSoft },
+                      { id: 'slip', title: 'Микро-срыв', sub: 'Пауза', icon: Icons.AlertCircle, fg: palette.slip, bg: palette.slipSoft },
+                      { id: 'relapse', title: 'Срыв', sub: 'Сброс', icon: Icons.RotateCcw, fg: palette.relapse, bg: palette.relapseSoft },
+                    ].map((btn) => {
+                      const Icon = btn.icon;
+                      const active = todayEntry?.status === btn.id;
+                      const isPulsing = pulseStatus === btn.id;
+                      return (
+                        <button
+                          key={btn.id}
+                          type="button"
+                          onClick={() => handleTodayCheckIn(btn.id)}
+                          style={{ backgroundColor: active ? btn.bg : 'rgba(255,255,255,0.06)' }}
+                          className="relative w-full rounded-full p-2 pr-4 flex items-center justify-between text-left overflow-hidden transition active:scale-[0.96]"
+                        >
+                          {isPulsing && (
+                            <span
+                              style={{ backgroundColor: btn.fg }}
+                              className="absolute left-2 w-10 h-10 rounded-full pointer-events-none anim-pulse"
+                            />
+                          )}
+                          <div className="flex items-center gap-3 relative z-10">
+                            <div
+                              style={{ backgroundColor: active ? btn.fg : '#2B313B', color: active ? '#101518' : btn.fg }}
+                              className="w-9 h-9 rounded-full flex items-center justify-center transition-colors shrink-0"
+                            >
+                              <Icon size={18} strokeWidth={2.2} />
+                            </div>
+                            <div className="text-[15px] font-bold leading-tight" style={{ color: active ? btn.fg : palette.text }}>
+                              {btn.title}
+                            </div>
+                          </div>
+                          <span className="relative z-10 text-[12px] font-medium" style={{ color: active ? btn.fg : palette.muted }}>
+                            {btn.sub}
+                          </span>
+                        </button>
+                      );
+                    })}
+
+                    {todayEntry && (
+                      <div className="pt-1 flex items-center justify-between gap-2 px-1">
+                        <p className="text-[12.5px] truncate" style={{ color: palette.muted }}>
+                          {todayEntry.note?.trim() || 'Без заметки'}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            haptics.tap();
+                            setTodayNoteDraft(todayEntry.note || '');
+                            setShowTodayNoteEditor((v) => !v);
+                          }}
+                          style={{ color: palette.clean }}
+                          className="text-[12.5px] font-semibold shrink-0 active:opacity-70"
+                        >
+                          {showTodayNoteEditor ? 'Скрыть' : todayEntry.note?.trim() ? 'Изменить' : 'Заметка'}
+                        </button>
+                      </div>
+                    )}
+
+                    {showTodayNoteEditor && todayEntry && (
+                      <div style={{ backgroundColor: palette.elevated }} className="rounded-[16px] p-3 mt-1 space-y-2.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          {QUICK_TRIGGERS.map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              onClick={() => {
+                                haptics.tap();
+                                setTodayNoteDraft((prev) => (prev.trim() ? `${prev.trim()}, ${chip}` : chip));
+                              }}
+                              style={{ backgroundColor: palette.surface, color: palette.text }}
+                              className="px-2.5 py-1 rounded-full text-[12px] active:scale-95 transition"
+                            >
+                              {chip}
+                            </button>
+                          ))}
+                        </div>
+                        <textarea
+                          value={todayNoteDraft}
+                          onChange={(e) => setTodayNoteDraft(e.target.value)}
+                          rows={2}
+                          placeholder="Заметка..."
+                          style={{ backgroundColor: palette.surface, color: palette.text }}
+                          className="w-full rounded-[12px] px-3 py-2 text-[13.5px] focus:outline-none resize-none"
+                        />
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowTodayNoteEditor(false)}
+                            style={{ color: palette.muted }}
+                            className="px-3.5 py-1.5 rounded-full text-[13px] font-medium"
+                          >
+                            Отмена
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSaveTodayNote}
+                            style={{ backgroundColor: palette.clean, color: '#101518' }}
+                            className="px-4 py-1.5 rounded-full text-[13px] font-semibold active:scale-95 transition"
+                          >
+                            Сохранить
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </section>
+
+                  <button
+                    type="button"
+                    onClick={() => { haptics.tap(); setActiveTab('path'); setPathSegment('timeline'); }}
+                    style={{ backgroundColor: palette.surfaceGlass, boxShadow: palette.glassShadow }}
+                    className="w-full text-left rounded-[24px] p-4 transition active:scale-[0.98] backdrop-blur-2xl backdrop-saturate-150"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: palette.clean }}>
+                        День {nextMilestoneInfo.milestone.day}
+                      </span>
+                      <Icons.ArrowRight size={16} style={{ color: palette.muted }} />
+                    </div>
+                    <div className="text-[16px] font-bold mt-1">{nextMilestoneInfo.milestone.title}</div>
+                    <div className="mt-3">
+                      <div className="flex justify-between text-[12px] font-medium mb-1.5 tabular-nums">
+                        <span>{stats.currentStreak} / {nextMilestoneInfo.milestone.day}</span>
+                        <span style={{ color: palette.muted }}>
+                          {nextMilestoneInfo.remaining === 0 ? 'Готово' : `-${nextMilestoneInfo.remaining} дн.`}
+                        </span>
+                      </div>
+                      <div style={{ backgroundColor: palette.elevated }} className="h-2 rounded-full overflow-hidden">
+                        <div
+                          style={{ backgroundColor: palette.clean, width: `${nextMilestoneInfo.progressPct}%` }}
+                          className="h-full rounded-full transition-all duration-300"
+                        />
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              )}
+
+              {activeTab === 'calendar' && (
+                <div key="tab-calendar" className="space-y-3.5 anim-view">
+                  <section
+                    style={{ backgroundColor: palette.surfaceGlass, boxShadow: palette.glassShadow }}
+                    className="rounded-[28px] p-4 backdrop-blur-2xl backdrop-saturate-150"
+                  >
+                    <div className="flex items-center justify-between mb-3.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          haptics.tap();
+                          if (calMonth === 0) { setCalMonth(11); setCalYear((y) => y - 1); }
+                          else setCalMonth((m) => m - 1);
+                        }}
+                        style={{ backgroundColor: palette.elevated }}
+                        className="p-2 rounded-full active:scale-90 transition"
+                        aria-label="Предыдущий месяц"
+                      >
+                        <Icons.ChevronLeft size={20} />
+                      </button>
+
+                      <div className="text-center">
+                        <div className="text-[17px] font-bold">{MONTHS_RU_NOM[calMonth]} {calYear}</div>
+                        {(calYear !== now.getFullYear() || calMonth !== now.getMonth()) && (
+                          <button
+                            type="button"
+                            onClick={() => { haptics.tap(); setCalYear(now.getFullYear()); setCalMonth(now.getMonth()); }}
+                            style={{ color: palette.clean }}
+                            className="text-[11.5px] font-semibold mt-0.5"
+                          >
+                            Сегодня
+                          </button>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          haptics.tap();
+                          if (calMonth === 11) { setCalMonth(0); setCalYear((y) => y + 1); }
+                          else setCalMonth((m) => m + 1);
+                        }}
+                        style={{ backgroundColor: palette.elevated }}
+                        className="p-2 rounded-full active:scale-90 transition"
+                        aria-label="Следующий месяц"
+                      >
+                        <Icons.ChevronRight size={20} />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-center gap-2 mb-4 flex-wrap">
+                      <span style={{ backgroundColor: palette.cleanSoft, color: palette.clean }} className="px-2.5 py-1 rounded-full text-[12px] font-semibold tabular-nums">
+                        Чисто: {calendarData.mClean}
+                      </span>
+                      <span style={{ backgroundColor: palette.slipSoft, color: palette.slip }} className="px-2.5 py-1 rounded-full text-[12px] font-semibold tabular-nums">
+                        Микро: {calendarData.mSlip}
+                      </span>
+                      <span style={{ backgroundColor: palette.relapseSoft, color: palette.relapse }} className="px-2.5 py-1 rounded-full text-[12px] font-semibold tabular-nums">
+                        Срыв: {calendarData.mRelapse}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1.5 mb-2 text-center">
+                      {WEEKDAYS_RU_SHORT.map((w) => (
+                        <div key={w} className="text-[11.5px] font-semibold" style={{ color: palette.muted }}>{w}</div>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1.5">
+                      {calendarData.cells.map((cell, idx) => {
+                        if (!cell) return <div key={`empty-${idx}`} />;
+                        const st = cell.rec ? statusColor(cell.rec.status) : null;
+                        const hasNote = !!(cell.rec?.note || '').trim();
+                        return (
+                          <button
+                            key={cell.key}
+                            type="button"
+                            disabled={cell.isFuture}
+                            onClick={() => openDayEditor(cell.key)}
+                            style={{
+                              backgroundColor: st ? st.bg : cell.isToday ? '#2E3540' : 'rgba(255,255,255,0.06)',
+                              color: st ? st.fg : cell.isFuture ? palette.muted : palette.text,
+                              opacity: cell.isFuture ? 0.35 : 1,
+                            }}
+                            className={`relative aspect-square rounded-[14px] flex flex-col items-center justify-center text-[13.5px] tabular-nums transition active:scale-90 disabled:active:scale-100 ${
+                              cell.isToday ? 'font-extrabold underline decoration-2 underline-offset-4' : 'font-semibold'
+                            }`}
+                          >
+                            {cell.day}
+                            {hasNote && (
+                              <span
+                                style={{ backgroundColor: st ? st.fg : palette.muted }}
+                                className="absolute bottom-1.5 w-1.5 h-1.5 rounded-full"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  <section
+                    style={{ backgroundColor: palette.surfaceGlass, boxShadow: palette.glassShadow }}
+                    className="rounded-[24px] p-4 space-y-3 backdrop-blur-2xl backdrop-saturate-150"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[15px] font-bold">Заметки</h3>
+                      {calendarData.topTrigger && (
+                        <span style={{ backgroundColor: palette.slipSoft, color: palette.slip }} className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
+                          {calendarData.topTrigger.word}
+                        </span>
+                      )}
+                    </div>
+                    {calendarData.notesInMonth.length === 0 ? (
+                      <p className="text-[13px] py-1" style={{ color: palette.muted }}>Нет заметок</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {calendarData.notesInMonth.map((n) => {
+                          const st = statusColor(n.status);
+                          return (
+                            <button
+                              key={n.date}
+                              type="button"
+                              onClick={() => openDayEditor(n.date)}
+                              style={{ backgroundColor: 'rgba(255,255,255,0.06)' }}
+                              className="w-full text-left rounded-[16px] p-3.5 active:scale-[0.98] transition"
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1">
+                                <span className="text-[12.5px] font-bold tabular-nums">{formatShortDate(n.date)}</span>
+                                <span style={{ backgroundColor: st.bg, color: st.fg }} className="px-2 py-0.5 rounded-full text-[11px] font-semibold">
+                                  {st.label}
+                                </span>
+                              </div>
+                              <p className="text-[13px] leading-snug" style={{ color: palette.text }}>{n.note}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                </div>
+              )}
+
+              {activeTab === 'path' && (
+                <div key="tab-path" className="space-y-3.5 anim-view">
+                  <div
+                    style={{ backgroundColor: palette.elevatedGlass }}
+                    className="relative p-1 rounded-full grid grid-cols-2 backdrop-blur-lg"
+                  >
+                    <span
+                      style={{
+                        backgroundColor: palette.surface,
+                        width: 'calc(50% - 4px)',
+                        transform: pathSegment === 'badges' ? 'translateX(100%)' : 'translateX(0)',
+                      }}
+                      className="absolute top-1 bottom-1 left-1 rounded-full shadow-xs spring-pill pointer-events-none"
+                    />
+                    {[
+                      { id: 'timeline', label: 'Таймлайн' },
+                      { id: 'badges', label: 'Достижения' },
+                    ].map((seg) => {
+                      const active = pathSegment === seg.id;
+                      return (
+                        <button
+                          key={seg.id}
+                          type="button"
+                          onClick={() => { haptics.tap(); setPathSegment(seg.id); }}
+                          style={{ color: active ? palette.text : palette.muted }}
+                          className="relative z-10 py-2 rounded-full text-[13.5px] font-semibold transition-colors"
+                        >
+                          {seg.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {pathSegment === 'timeline' ? (
+                    <section
+                      style={{ backgroundColor: palette.surfaceGlass, boxShadow: palette.glassShadow }}
+                      className="rounded-[24px] p-4 backdrop-blur-2xl backdrop-saturate-150"
+                    >
+                      <div className="relative pl-9 space-y-5">
+                        <div style={{ backgroundColor: palette.line }} className="absolute left-[13px] top-3 bottom-3 w-[2px]" />
+                        {MILESTONES.map((m, idx) => {
+                          const completed = stats.currentStreak >= m.day;
+                          const isActive = !completed && (idx === 0 || stats.currentStreak >= MILESTONES[idx - 1].day);
+                          const achievedBefore = !completed && stats.bestStreak >= m.day;
+                          const prevDay = idx === 0 ? 0 : MILESTONES[idx - 1].day;
+                          const pct = completed
+                            ? 100
+                            : isActive
+                            ? Math.round((Math.max(0, stats.currentStreak - prevDay) / Math.max(1, m.day - prevDay)) * 100)
+                            : 0;
+                          return (
+                            <div key={m.day} className="relative">
+                              <div
+                                style={{
+                                  backgroundColor: completed ? palette.clean : isActive ? palette.cleanSoft : palette.elevated,
+                                  color: completed ? '#101518' : isActive ? palette.clean : palette.muted,
+                                }}
+                                className="absolute -left-9 top-0.5 w-7 h-7 rounded-full flex items-center justify-center"
+                              >
+                                {completed ? <Icons.Check size={14} strokeWidth={3} /> : isActive ? <Icons.Flame size={14} /> : <Icons.Lock size={12} />}
+                              </div>
+                              <div
+                                style={{ backgroundColor: isActive ? 'rgba(255,255,255,0.06)' : 'transparent' }}
+                                className={isActive ? 'rounded-[16px] p-3.5 -mt-1' : 'py-0.5'}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span
+                                    className="text-[12px] font-bold uppercase tracking-wide tabular-nums"
+                                    style={{ color: completed || isActive ? palette.clean : palette.muted }}
+                                  >
+                                    День {m.day}
+                                  </span>
+                                  {achievedBefore && (
+                                    <span style={{ backgroundColor: palette.slipSoft, color: palette.slip }} className="px-2 py-0.5 rounded-full text-[11px] font-semibold">
+                                      В рекорде
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[15.5px] font-bold mt-0.5 leading-snug">{m.title}</div>
+                                <p className="text-[13px] mt-0.5 leading-snug" style={{ color: palette.muted }}>{m.desc}</p>
+                                {isActive && (
+                                  <div className="mt-3">
+                                    <div className="flex justify-between text-[11.5px] font-medium mb-1.5 tabular-nums">
+                                      <span>{stats.currentStreak} / {m.day}</span>
+                                      <span style={{ color: palette.muted }}>{pct}%</span>
+                                    </div>
+                                    <div style={{ backgroundColor: palette.surface }} className="h-2 rounded-full overflow-hidden">
+                                      <div
+                                        style={{ backgroundColor: palette.clean, width: `${pct}%` }}
+                                        className="h-full rounded-full transition-all duration-300"
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3">
+                      {achievements.map((b) => (
+                        <div
+                          key={b.id}
+                          style={{
+                            backgroundColor: b.unlocked ? palette.surfaceGlass : palette.elevatedGlass,
+                            boxShadow: b.unlocked ? palette.glassShadow : 'none',
+                            opacity: b.unlocked ? 1 : 0.78,
+                          }}
+                          className="rounded-[22px] p-4 flex flex-col justify-between min-h-[126px] backdrop-blur-xl backdrop-saturate-150"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div
+                              style={{
+                                backgroundColor: b.unlocked ? palette.cleanSoft : palette.surface,
+                                color: b.unlocked ? palette.clean : palette.muted,
+                              }}
+                              className="w-9 h-9 rounded-[12px] flex items-center justify-center"
+                            >
+                              <Icons.Trophy size={16} />
+                            </div>
+                            {b.unlocked && <Icons.CheckCircle2 size={16} style={{ color: palette.clean }} />}
+                          </div>
+                          <div className="mt-2.5">
+                            <div className="text-[13.5px] font-bold leading-snug">{b.title}</div>
+                            <div className="text-[11.5px] mt-0.5 leading-snug" style={{ color: palette.muted }}>{b.desc}</div>
+                            {!b.unlocked && (
+                              <div className="text-[11px] font-semibold mt-1.5 tabular-nums" style={{ color: palette.muted }}>
+                                {b.progress}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'settings' && (
+                <div key="tab-settings" className="space-y-3.5 anim-view">
+                  <section
+                    style={{ backgroundColor: palette.surfaceGlass, boxShadow: palette.glassShadow }}
+                    className="rounded-[24px] p-4 backdrop-blur-2xl backdrop-saturate-150"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div style={{ backgroundColor: palette.elevated }} className="w-9 h-9 rounded-[12px] flex items-center justify-center">
+                          <Icons.Vibrate size={16} />
+                        </div>
+                        <div className="text-[15px] font-semibold">Вибрация</div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.hapticsEnabled}
+                        onClick={() => {
+                          const next = !settings.hapticsEnabled;
+                          setSettings((s) => ({ ...s, hapticsEnabled: next }));
+                          globalHapticsEnabled = next;
+                          if (next) haptics.tap();
+                        }}
+                        style={{ backgroundColor: settings.hapticsEnabled ? palette.clean : palette.elevated }}
+                        className="w-12 h-7 rounded-full p-1 transition-colors flex items-center"
+                      >
+                        <span className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${settings.hapticsEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                      </button>
+                    </div>
+                  </section>
+
+                  <button
+                    type="button"
+                    onClick={() => { haptics.tap(); setShowFoodMemoSheet(true); }}
+                    style={{ backgroundColor: palette.surfaceGlass, boxShadow: palette.glassShadow }}
+                    className="w-full rounded-[24px] p-4 flex items-center justify-between gap-3 text-left active:scale-[0.98] transition backdrop-blur-2xl backdrop-saturate-150"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div style={{ backgroundColor: palette.elevated }} className="w-9 h-9 rounded-[12px] flex items-center justify-center">
+                        <Icons.BookOpen size={16} style={{ color: palette.clean }} />
+                      </div>
+                      <div className="text-[15px] font-semibold">Памятка продуктов</div>
+                    </div>
+                    <Icons.ChevronRight size={16} style={{ color: palette.muted }} />
+                  </button>
+
+                  <section
+                    style={{ backgroundColor: palette.surfaceGlass, boxShadow: palette.glassShadow }}
+                    className="rounded-[24px] p-4 space-y-3 backdrop-blur-2xl backdrop-saturate-150"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        style={{
+                          backgroundColor: firebaseReady ? palette.cleanSoft : palette.elevated,
+                          color: firebaseReady ? palette.clean : palette.muted,
+                        }}
+                        className="w-10 h-10 rounded-[12px] flex items-center justify-center"
+                      >
+                        {firebaseReady ? <Icons.Cloud size={20} /> : <Icons.CloudOff size={20} />}
+                      </div>
+                      <div className="text-[15px] font-bold">
+                        {firebaseReady ? 'Облако подключено' : 'Локальный режим'}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { haptics.tap(); setShowFirebaseSheet(true); }}
+                        style={{ backgroundColor: palette.elevated, color: palette.text }}
+                        className="py-2.5 px-3 rounded-full text-[13px] font-semibold active:scale-95 transition"
+                      >
+                        Настройка
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          haptics.tap();
+                          if (!firebaseReady) { setShowFirebaseSheet(true); showToast('Укажите firebaseConfig'); }
+                          else showToast('Готово к входу');
+                        }}
+                        style={{ backgroundColor: palette.cleanSoft, color: palette.clean }}
+                        className="py-2.5 px-3 rounded-full text-[13px] font-semibold active:scale-95 transition"
+                      >
+                        Войти
+                      </button>
+                    </div>
+                  </section>
+
+                  <section
+                    style={{ backgroundColor: palette.surfaceGlass, boxShadow: palette.glassShadow }}
+                    className="rounded-[24px] p-4 space-y-3 backdrop-blur-lg"
+                  >
+                    <div className="text-[15px] font-bold flex items-center gap-2">
+                      <Icons.FileJson size={16} style={{ color: palette.clean }} />
+                      Резервная копия
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={handleExportJson}
+                        style={{ backgroundColor: palette.elevated }}
+                        className="py-2.5 px-3 rounded-full text-[13px] font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition"
+                      >
+                        <Icons.Download size={16} /> Экспорт
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { haptics.tap(); fileInputRef.current?.click(); }}
+                        style={{ backgroundColor: palette.elevated }}
+                        className="py-2.5 px-3 rounded-full text-[13px] font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition"
+                      >
+                        <Icons.Upload size={16} /> Импорт
+                      </button>
+                      <input ref={fileInputRef} type="file" accept="application/json,.json" onChange={handleImportFileChange} className="hidden" />
+                    </div>
+                  </section>
+
+                  <button
+                    type="button"
+                    onClick={handleLoadDemo}
+                    style={{ backgroundColor: palette.slipSoft, color: palette.slip }}
+                    className="w-full py-3 rounded-full text-[14px] font-semibold flex items-center justify-center gap-2 active:scale-95 transition"
+                  >
+                    <Icons.Sparkles size={16} /> Загрузить демо-данные
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { haptics.tap(); setShowResetSheet(true); }}
+                    style={{ backgroundColor: palette.relapseSoft, color: palette.relapse }}
+                    className="w-full py-3 rounded-full text-[14px] font-semibold flex items-center justify-center gap-2 active:scale-95 transition"
+                  >
+                    <Icons.Trash2 size={16} /> Сбросить данные
+                  </button>
+                </div>
+              )}
+            </main>
+
+            {/* TOAST */}
+            {toast && (
+              <div
+                key={toast.id}
+                style={{
+                  backgroundColor: 'rgba(30, 36, 44, 0.68)',
+                  color: '#FFFFFF',
+                  boxShadow: '0 12px 32px rgba(0,0,0,0.42)',
+                }}
+                className="fixed bottom-24 left-1/2 z-50 px-4 py-2.5 rounded-full text-[13px] font-medium whitespace-nowrap max-w-[90vw] truncate anim-toast backdrop-blur-2xl backdrop-saturate-150"
+              >
+                {toast.text}
+              </div>
+            )}
+
+            {/* НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ */}
+            <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[432px] z-30">
+              <div
+                style={{
+                  backgroundColor: palette.tabGlass,
+                  boxShadow: '0 12px 36px rgba(0,0,0,0.42)',
+                }}
+                className="relative backdrop-blur-2xl backdrop-saturate-150 rounded-full p-1.5 grid grid-cols-4"
+              >
+                <span
+                  style={{
+                    backgroundColor: palette.cleanSoft,
+                    width: 'calc(25% - 3px)',
+                    transform: `translateX(${activeNavIdx * 100}%)`,
+                  }}
+                  className="absolute top-1.5 bottom-1.5 left-1.5 rounded-full spring-pill pointer-events-none"
+                />
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={item.label}
+                      onClick={() => { haptics.tap(); setActiveTab(item.id); }}
+                      style={{ color: active ? palette.clean : palette.muted }}
+                      className="relative z-10 flex items-center justify-center py-3 rounded-full transition-colors active:scale-90"
+                    >
+                      <Icon size={22} strokeWidth={active ? 2.4 : 2} />
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+
+            {/* BOTTOM SHEETS */}
+            <BottomSheet
+              open={!!editingDateKey}
+              onClose={() => setEditingDateKey(null)}
+              title={editingDateKey ? formatHeaderDate(editingDateKey) : ''}
+              palette={palette}
+            >
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'clean', label: 'Чисто', fg: palette.clean, bg: palette.cleanSoft, icon: Icons.CheckCircle2 },
+                    { id: 'slip', label: 'Микро', fg: palette.slip, bg: palette.slipSoft, icon: Icons.AlertCircle },
+                    { id: 'relapse', label: 'Срыв', fg: palette.relapse, bg: palette.relapseSoft, icon: Icons.RotateCcw },
+                  ].map((opt) => {
+                    const Icon = opt.icon;
+                    const active = sheetStatus === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => { haptics.tap(); setSheetStatus(opt.id); }}
+                        style={{ backgroundColor: active ? opt.bg : palette.elevated, color: active ? opt.fg : palette.text }}
+                        className="rounded-full py-3 px-2 flex flex-col items-center gap-1 font-semibold text-[13px] active:scale-95 transition"
+                      >
+                        <Icon size={20} />
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_TRIGGERS.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => { haptics.tap(); setSheetNote((prev) => (prev.trim() ? `${prev.trim()}, ${chip}` : chip)); }}
+                        style={{ backgroundColor: palette.elevated, color: palette.text }}
+                        className="px-2.5 py-1 rounded-full text-[12px] font-medium active:scale-95 transition"
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    value={sheetNote}
+                    onChange={(e) => setSheetNote(e.target.value)}
+                    rows={3}
+                    placeholder="Заметка..."
+                    style={{ backgroundColor: palette.elevated, color: palette.text }}
+                    className="w-full rounded-2xl px-3.5 py-2.5 text-[14px] focus:outline-none resize-none"
+                  />
+                </div>
+                <div className="space-y-2 pt-1">
+                  <button type="button" onClick={handleSaveDaySheet} style={{ backgroundColor: palette.clean, color: '#101518' }} className="w-full py-3 rounded-full text-[15px] font-bold active:scale-95 transition">
+                    Сохранить
+                  </button>
+                  {editingDateKey && entries[editingDateKey] && (
+                    <button type="button" onClick={handleClearDaySheet} style={{ backgroundColor: palette.elevated, color: palette.relapse }} className="w-full py-2.5 rounded-full text-[13.5px] font-semibold active:scale-95 transition">
+                      Удалить
+                    </button>
+                  )}
+                </div>
+              </div>
+            </BottomSheet>
+
+            <BottomSheet open={showFoodMemoSheet} onClose={() => setShowFoodMemoSheet(false)} title="Памятка продуктов" palette={palette}>
+              <div className="space-y-4">
+                <div style={{ backgroundColor: palette.elevated }} className="p-1 rounded-full grid grid-cols-2 gap-1">
+                  <button type="button" onClick={() => { haptics.tap(); setMemoTab('allowed'); }} style={{ backgroundColor: memoTab === 'allowed' ? palette.surface : 'transparent', color: memoTab === 'allowed' ? palette.clean : palette.muted }} className="py-2 rounded-full text-[13px] font-semibold transition">
+                    Можно
+                  </button>
+                  <button type="button" onClick={() => { haptics.tap(); setMemoTab('forbidden'); }} style={{ backgroundColor: memoTab === 'forbidden' ? palette.surface : 'transparent', color: memoTab === 'forbidden' ? palette.relapse : palette.muted }} className="py-2 rounded-full text-[13px] font-semibold transition">
+                    Нельзя
+                  </button>
+                </div>
+                <div className="flex gap-2">
+                  <input value={newMemoItem} onChange={(e) => setNewMemoItem(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddMemoItem()} placeholder="Добавить..." style={{ backgroundColor: palette.elevated, color: palette.text }} className="flex-1 rounded-full px-4 py-2 text-[14px] focus:outline-none" />
+                  <button type="button" onClick={handleAddMemoItem} style={{ backgroundColor: palette.clean, color: '#101518' }} className="w-10 h-10 rounded-full font-semibold flex items-center justify-center shrink-0 active:scale-95 transition" aria-label="Добавить">
+                    <Icons.Plus size={20} />
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  {foodMemo[memoTab].map((item, idx) => (
+                    <div key={`${memoTab}-${idx}`} style={{ backgroundColor: palette.elevated }} className="rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-[13.5px]">
+                      <span>{item}</span>
+                      <button type="button" onClick={() => handleDeleteMemoItem(memoTab, idx)} style={{ color: palette.muted }} className="p-1 rounded-lg active:opacity-60" aria-label="Удалить">
+                        <Icons.X size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" onClick={() => { haptics.tap(); setFoodMemo(DEFAULT_FOOD_MEMO); showToast('Список сброшен'); }} style={{ color: palette.muted }} className="w-full py-2 text-[12.5px] font-medium flex items-center justify-center gap-1.5">
+                  <Icons.Undo2 size={14} /> Сбросить список
+                </button>
+              </div>
+            </BottomSheet>
+
+            <BottomSheet open={showFirebaseSheet} onClose={() => setShowFirebaseSheet(false)} title="Firebase" palette={palette}>
+              <div className="space-y-4 text-[13px] leading-relaxed">
+                {[
+                  { title: 'firebaseConfig', text: JSON.stringify(firebaseConfig, null, 2) },
+                  { title: 'Firestore Rules', text: FIREBASE_RULES_SNIPPET },
+                  { title: 'sw.js', text: SW_SNIPPET },
+                ].map((block) => (
+                  <div key={block.title} className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-[12.5px]">{block.title}</span>
+                      <button type="button" onClick={() => copyText(block.text)} style={{ color: palette.clean }} className="flex items-center gap-1 text-[12px] font-semibold">
+                        <Icons.Copy size={14} /> Копировать
+                      </button>
+                    </div>
+                    <pre style={{ backgroundColor: palette.elevated, color: palette.text }} className="rounded-xl p-3 text-[11px] overflow-x-auto font-mono">
+                      {block.text}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            </BottomSheet>
+
+            <BottomSheet open={!!pendingImport} onClose={() => setPendingImport(null)} title="Импорт" palette={palette}>
+              {pendingImport && (
+                <div className="space-y-4">
+                  <p className="text-[14px]" style={{ color: palette.muted }}>
+                    Записей: <strong style={{ color: palette.text }}>{pendingImport.count}</strong>. Текущие данные будут заменены.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => setPendingImport(null)} style={{ backgroundColor: palette.elevated }} className="py-2.5 rounded-full text-[14px] font-semibold">Отмена</button>
+                    <button type="button" onClick={confirmImport} style={{ backgroundColor: palette.clean, color: '#101518' }} className="py-2.5 rounded-full text-[14px] font-bold">Импортировать</button>
+                  </div>
+                </div>
+              )}
+            </BottomSheet>
+
+            <BottomSheet open={showResetSheet} onClose={() => setShowResetSheet(false)} title="Сбросить данные?" palette={palette}>
+              <div className="space-y-4">
+                <p className="text-[14px]" style={{ color: palette.muted }}>История, заметки и списки будут удалены.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setShowResetSheet(false)} style={{ backgroundColor: palette.elevated }} className="py-2.5 rounded-full text-[14px] font-semibold">Отмена</button>
+                  <button type="button" onClick={handleResetAll} style={{ backgroundColor: palette.relapse, color: '#101518' }} className="py-2.5 rounded-full text-[14px] font-bold">Удалить</button>
+                </div>
+              </div>
+            </BottomSheet>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
